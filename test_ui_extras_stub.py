@@ -13,7 +13,8 @@ from unittest.mock import MagicMock, patch
 import qt_stub
 
 FORGET = ('ui_extras', 'database_favorites_manager', 'database_workspace', 'favorites_manager', 'favorites_planner',
-          'favorites_editor', 'favorites_explorer', 'favorites_settings_window', 'state_labels')
+          'favorites_editor', 'favorites_explorer', 'favorites_settings_window', 'state_labels',
+          'settings_window', 'app_frames')
 
 
 def load(name):
@@ -138,8 +139,10 @@ class MixinTests(unittest.TestCase):
         import preferences
         with patch.object(self.ui.scanner_detect, 'find_scanners', return_value=[]):
             self.init()
-            self.host.edit_preferences()
-            self.assertEqual(self.host._preferences_dialog.show.call_count, 1)
+            with qt_stub.installed(forget=('settings_window', 'rr_account_dialog', 'updates', 'rr_api')):
+                window = self.host.edit_preferences('appearance')
+                self.assertIs(self.host._settings_window, window)          # v0.1.43: the Settings window
+                self.assertIs(self.host.edit_preferences(), window)          # opened again, not a second one
 
     def test_appearance_applies_theme_and_font(self):
         with patch.object(self.ui.scanner_detect, 'find_scanners', return_value=[]):

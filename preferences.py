@@ -8,8 +8,11 @@ invalid single value falls back to its default; the program never refuses to sta
 """
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
+
+import app_theme
 
 CONFIG_DIR_NAME = 'sds100-database-favorites-manager'
 
@@ -44,6 +47,8 @@ class Pref:
             return type(value) is int and self.low <= value <= self.high
         if self.kind == 'choice':
             return isinstance(value, str) and value in self.values
+        if self.kind == 'font':                       # v0.1.43: a font family name, '' = the system's
+            return isinstance(value, str) and len(value) <= 200 and not re.search(r'[\x00-\x1f]', value)
         if self.kind == 'folder':
             return isinstance(value, str) and len(value) <= 4096 and '\x00' not in value \
                 and (value == '' or value.startswith('/'))
@@ -69,19 +74,27 @@ PREFS = (
     # Database
     Pref('keep_database_versions', 3, 'Rebuilt database versions to keep when cleaning up', 'Database', 'int', low=1, high=50,
          help='Used by "Clean up old database versions". The current version and the one on your scanner are always kept.'),
-    # Appearance (the same themes as SDS100 Monitor; also in Tools → Theme)
-    Pref('theme', 'system', 'Theme', 'Appearance', 'choice', values=('system', 'dark', 'light', 'night'),
-         labels={'system': 'System (follow KDE)', 'dark': 'Dark', 'light': 'Light', 'night': 'Night (red)'},
-         help='System follows KDE\'s light or dark colour scheme. Night is dim red, to keep night vision.'),
+    # Appearance: the same themes as SDS100 Monitor (v0.1.43: every one, with its frame)
+    Pref('follow_monitor', False, 'Use SDS100 Monitor\'s theme', 'Appearance', 'bool',
+         help='Mode, accent, text size and scanlines follow what SDS100 Monitor uses, also when it changes.'),
+    Pref('theme', 'system', 'Mode', 'Appearance', 'choice', values=tuple(app_theme.THEME_MODES),
+         labels=dict(app_theme.THEME_MODES),
+         help='System follows KDE\'s light or dark colour scheme. Night is dim red, to keep night vision. The '
+              'framed modes put a frame of their own round the main window.'),
     Pref('accent', 'blue', 'Accent colour', 'Appearance', 'choice',
          values=('blue', 'red', 'green', 'amber', 'purple', 'teal'),
          labels={'blue': 'Blue', 'red': 'Red', 'green': 'Green', 'amber': 'Amber', 'purple': 'Purple',
                  'teal': 'Teal'},
-         help='Tabs, menu highlights, selections and accent buttons. Not used in Night.'),
+         help='Tabs, menu highlights, selections and accent buttons. Not used in Night or the framed modes.'),
     Pref('text_size', 'normal', 'Text size', 'Appearance', 'choice', values=('small', 'normal', 'large', 'xlarge'),
          labels={'small': 'Small', 'normal': 'Normal', 'large': 'Large', 'xlarge': 'Extra large'}),
     Pref('font_size', 0, 'Exact font size in points (0 = use Text size)', 'Appearance', 'int', low=0, high=24,
          help='Overrides Text size when set.'),
+    Pref('scanlines', True, 'Scanlines in the CRT themes', 'Appearance', 'bool',
+         help='Faint horizontal lines over the main window, like an old monitor.'),
+    Pref('font_family', '', 'Font', 'Appearance', 'font',
+         help='The whole program\'s font. System default uses the desktop\'s. The framed modes keep their own '
+              'font on the frame, menus, tabs and headings.'),
     # Diagnostics
     Pref('log_level', 'WARNING', 'Log detail', 'Diagnostics', 'choice', values=('ERROR', 'WARNING', 'INFO', 'DEBUG'),
          help='Takes effect the next time the program starts.'),

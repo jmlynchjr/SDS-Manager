@@ -1,3 +1,32 @@
+## v0.1.45 — Starting it again always shows the window
+
+- **Fix:** starting SDS-Manager while it was still running with its window closed (for example with another of its windows left open) showed nothing: the new start handed over to the running Manager, which only raised its hidden window, and quit. The running Manager now shows its window again (or restores it from the taskbar), and the new start says in the terminal that it handed over, with the command that ends a Manager that can't be seen (`pkill -f database_favorites_manager`).
+- New tests (4).
+
+## v0.1.44 — Tests on a PC with PyQt6
+
+- The automated tests now pass on a PC with PyQt6 installed (`python3 -m unittest discover -s /opt/sds-manager`), from any folder. Tests that run on the Qt stand-in could pick up modules another test had already imported with the real Qt; the stand-in now imports them afresh and puts the real ones back afterwards. The dropdown row limit (v0.1.26) is now set up with the Qt in use when the theme is applied. `test_site_settings_regression` runs without PyQt6 too, and `test_monitor_link` no longer needs to be run from the program folder.
+- New tests (2). No change to how the program works.
+
+## v0.1.43 — One Settings window, and every SDS100 Monitor theme
+
+- **Tools → Settings…** (Ctrl+,) is now one window for every setting, with a list of pages on the left, like SDS100 Monitor's: **Scanner connection**, **Appearance** (with **Columns**), **Backups**, **Database**, **Confirmations**, **RadioReference account**, **Updates** and **Diagnostics**. **Save** keeps every page and closes it, **Apply** keeps them and leaves it open, **Cancel** (or Esc) keeps nothing, and **Defaults for This Page** puts one page back. The clean-up, log folder and Check Now buttons are on their pages.
+  - **Tools → Theme** and **Tools → Preferences** are gone: the theme is on the Appearance page, and the Database Contents and Favorites List columns on the Columns page.
+  - The RadioReference account and the update check settings are pages too. **Tools → RadioReference Account…** and **Help → Check for Updates…** still open their own windows.
+- **Every SDS100 Monitor theme:** besides Dark, Light, System and Night, the Mode list now has **Starship console**, **CRT (green)**, **CRT (amber)**, **LCD**, **Neon**, **Punk**, **Radar**, **Field radio (olive)**, **Field radio (coyote)**, **Nixie**, **Vintage receiver** and **Glass cockpit**, with the same colours as in the Monitor (the theme engine is the Monitor's own).
+  - Each framed mode puts its **frame** round the main window, the same frames as the Monitor's, with the scanner's card as the link (**ONLINE** when it is connected, **OFFLINE** when not), the time, and four shortcuts: **LISTS** (Edit Favorites List), **KEYS** (Keys & Tags), **EXPORT** (Export to Scanner) and **SETTINGS**. Other windows take the colours only.
+  - **Scanlines in the CRT themes** (on to begin with), and **Font**: the program's font, or the desktop's.
+  - **Use SDS100 Monitor's theme:** the mode, accent, text size and scanlines follow what SDS100 Monitor uses, and change when you change them there. **COPY FROM SDS100 MONITOR** copies them once instead.
+- New tests (21).
+
+## v0.1.42 — Discovery sessions
+
+- **New: Scanner Settings → Discovery Sessions…** edits the scanner's Trunk Discovery sessions, which before could only be made on the scanner (MENU → Discovery). One row per session: name, Favorites List, system and site (chosen from the configuration's lists; the system type follows the system), Delay, Logging (All or New), Compare to database, Record duration, Time-out timer (0 = off) and Auto store. **NEW SESSION**, **DUPLICATE** and **DELETE**; two sessions can't share a name, because the scanner (and SDS100 Monitor) start sessions by name. Save keeps them in the configuration and Export to Scanner sends them, checked like every other change.
+  - Conventional Discovery sessions are listed and kept exactly as they are. They can't be edited yet: no real one has been seen, so their layout isn't confirmed.
+  - The ranges for Record duration (1–240 s) and Time-out timer (0–240 s) aren't confirmed against the scanner's menu yet.
+- **Fixed: the scanner's Discovery sessions file was never imported, backed up or compared.** The scanner spells it `discvery.cfg`; SDS-Manager looked for `discovery.cfg`. New imports and backups include it. For a configuration imported earlier, Discovery Sessions… offers to copy it from the connected scanner (or to choose the file).
+- New tests (15).
+
 ## v0.1.41 — The attenuator from SDS100 Monitor
 
 - **SDS100 Monitor can set the attenuator in your Favorites Lists.** Its **Tools → Signal and Attenuator…** (1.1.113 or later) says where the attenuator helps or hurts, for a trunked site or a conventional channel; right-click there (or **SET IN SDS-MANAGER** after its attenuator test) to send it here. SDS-Manager comes to the front, offers to open a configuration if none is open, and lists every place it would change: the site of that name in the same system (every site of the system when the Monitor didn't know which), or every conventional channel on that frequency (only the same system's when it has one), each with its setting now. Untick any to leave; **CHANGE** sets them as one Undo step. Save Configuration keeps it and Export to Scanner sends it, so the export no longer undoes an attenuator you only set on the scanner.

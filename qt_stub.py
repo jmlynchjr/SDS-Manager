@@ -31,6 +31,9 @@ class StubWidget(MagicMock, metaclass=_Meta):
     def __init__(self, *args, **kwargs):
         super().__init__()
 
+    def _get_child_mock(self, **kwargs):
+        return MagicMock(**kwargs)
+
 
 class StubModule(types.ModuleType):
     def __getattr__(self, name):
@@ -69,6 +72,9 @@ class installed:
         self._saved = {k: v for k, v in sys.modules.items() if k == PREFIX or k.startswith(PREFIX + '.')}
         for key in self._saved:
             del sys.modules[key]
+        # v0.1.44: also set aside, so they are imported with the stand-in (an earlier test may have imported
+        # them with the real PyQt6); put back on exit
+        self._set_aside = {k: sys.modules.pop(k) for k in self.forget if k in sys.modules}
         self._finder = _Finder()
         sys.meta_path.insert(0, self._finder)
         return self
@@ -80,3 +86,4 @@ class installed:
         for key in self.forget:
             sys.modules.pop(key, None)
         sys.modules.update(self._saved)
+        sys.modules.update(self._set_aside)

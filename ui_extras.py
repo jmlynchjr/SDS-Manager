@@ -6,7 +6,7 @@ housekeeping dialogs and appearance.  A mixin for ManagerWindow; the logic lives
 from pathlib import Path
 import threading
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QPalette
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget,
                              QHeaderView, QTableWidget, QTableWidgetItem,
@@ -72,8 +72,15 @@ class ExtrasMixin:
                 self._desktop_lightness = app.palette().color(QPalette.ColorRole.Window).lightness()
             except Exception:
                 self._desktop_lightness = None
-        theme = app_theme.resolve(self.prefs.get('theme', 'system'), self.prefs.get('accent', 'blue'),
-                                  self.prefs.get('text_size', 'normal'), getattr(self, '_desktop_lightness', None))
+        mode, accent, size, scanlines = (self.prefs.get('theme', 'system'), self.prefs.get('accent', 'blue'),
+                                         self.prefs.get('text_size', 'normal'), self.prefs.get('scanlines', True))
+        followed = app_theme.monitor_theme() if self.prefs.get('follow_monitor') else None
+        if followed:                         # v0.1.43: SDS100 Monitor's theme
+            mode, accent, size, scanlines = (followed['mode'], followed['accent'], followed['size'],
+                                             followed['scanlines'])
+        self._followed_theme = followed
+        self._scanlines_wanted = bool(scanlines)
+        theme = app_theme.resolve(mode, accent, size, getattr(self, '_desktop_lightness', None))
         app_theme.THEME = theme
         app.setStyle('Fusion')
         palette = QPalette()
@@ -89,9 +96,10 @@ class ExtrasMixin:
         app_theme.reapply(app.allWidgets())
         # v0.1.26: dropdowns open as a scrolling list that fits on the screen (combobox-popup:0 in the
         # stylesheet), showing up to 20 entries, instead of a menu taller than the screen.
-        if app_theme.ComboRows is not None and not getattr(self, '_combo_filter', None):
-            self._combo_filter = app_theme.ComboRows(app)
-            app.installEventFilter(self._combo_filter)
+        if not getattr(self, '_combo_filter', None):
+            self._combo_filter = app_theme.ComboRows(app, QObject, QEvent)     # v0.1.44: this module's Qt
+            if self._combo_filter is not None:
+                app.installEventFilter(self._combo_filter)
         try:
             for widget in app.allWidgets():
                 app_theme.fit_combo(widget)
@@ -102,12 +110,45 @@ class ExtrasMixin:
         base = self._default_font.pointSizeF()
         if not isinstance(base, (int, float)):
             base = 0                            # no usable point size (pixel-sized fonts)
+        family = self.prefs.get('font_family') or ''
+        if family:                          # v0.1.43: the program's font
+            font.setFamily(family)
         if size:
             font.setPointSize(size)
         elif base > 0:
             font.setPointSizeF(round(base * theme.scale, 1))
         app.setFont(font)
+        self._sync_frame()
         self._update_theme_menu()
+
+    # ---- v0.1.43: the frame of the framed themes round the main window ---------------------------------------
+    def _sync_frame(self):
+        if not hasattr(self, 'setContentsMargins'):
+            return                          # not a real window (tests)
+        try:
+            frame = getattr(self, '_frame', None)
+            if frame is None:
+                import app_frames
+                frame = self._frame = app_frames.ManagerFrame(self)
+            frame.sync()
+            if not frame.was_active:
+                self.setStyleSheet('')       # the frame's menu bar and fonts off again
+        except Exception as exc:             # a frame that can't be drawn must not stop the program
+            try:
+                self.statusBar().showMessage(f'Theme frame: {exc}', 8000)
+            except Exception:
+                pass
+
+    def frame_scanlines(self):
+        return getattr(self, '_scanlines_wanted', True)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        frame = getattr(self, '_frame', None)
+        if frame is not None and frame.was_active:
+            frame.setGeometry(0, 0, self.width(), self.height())
+            if frame.scanlines is not None and frame.scanlines.isVisible():
+                frame.scanlines.setGeometry(0, 0, self.width(), self.height())
 
     # ---- Tools → Theme (the same choices as SDS100 Monitor's View → Theme) -----------------------
     def build_theme_menu(self, menu):
@@ -135,7 +176,7 @@ class ExtrasMixin:
         prefs = getattr(self, 'prefs', None)
         if not actions or prefs is None:
             return                              # menus are built before preferences load; init_extras updates it
-        night = app_theme.THEME.mode == 'night'
+        night = app_theme.THEME.mode in app_theme.NO_ACCENT_MODES      # v0.1.43: framed modes too
         for (key, value), action in actions.items():
             current = prefs.get(key, preferences.DEFAULTS.get(key))
             if key == 'text_size' and int(prefs.get('font_size', 0)):
@@ -157,14 +198,25 @@ class ExtrasMixin:
             return
         self.apply_appearance()
         mode = app_theme.THEME_MODES.get(self.prefs['theme'], '')
-        accent = ('' if app_theme.THEME.mode == 'night'
+        accent = ('' if app_theme.THEME.mode in app_theme.NO_ACCENT_MODES
                   else f", {app_theme.THEME_ACCENTS[app_theme.THEME.accent][0]} accent")
         size = app_theme.TEXT_SIZES[app_theme.THEME.size][0].lower()
         self.statusBar().showMessage(f'Theme: {mode}{accent}, {size} text', 6000)
 
     def _check_system_theme(self):
-        """System mode: follow KDE switching between light and dark."""
-        if getattr(self, 'prefs', {}).get('theme') != 'system':
+        """System mode: follow KDE switching between light and dark. v0.1.43: and SDS100 Monitor's theme, when
+        it is followed."""
+        prefs = getattr(self, 'prefs', {})
+        if prefs.get('follow_monitor'):
+            if app_theme.monitor_theme() != getattr(self, '_followed_theme', None):
+                self.apply_appearance()
+                return
+            if (getattr(self, '_followed_theme', None) or {}).get('mode') == 'system':
+                dark = app_theme.system_is_dark(getattr(self, '_desktop_lightness', None))
+                if dark != (app_theme.THEME.mode == 'dark'):
+                    self.apply_appearance()
+            return
+        if prefs.get('theme') != 'system':
             return
         dark = app_theme.system_is_dark(getattr(self, '_desktop_lightness', None))
         if dark != (app_theme.THEME.mode == 'dark'):
@@ -328,8 +380,18 @@ class ExtrasMixin:
         QMessageBox.information(self, 'Clean up database versions', f'Deleted {len(removed)} versions.')
         self.refresh_scanner_panel()
 
-    # ---- Preferences dialog -----------------------------------------------------------------------
-    def edit_preferences(self):
+    # ---- Tools → Settings… (v0.1.43: one window, every page) -------------------------------------------
+    def edit_preferences(self, page=None):
+        from settings_window import PAGE_IDS, SettingsWindow
+        window = getattr(self, '_settings_window', None)
+        if window is None:
+            window = SettingsWindow(self)
+            self._settings_window = window
+        window.show_page_now(page if page in PAGE_IDS else None)
+        return window
+
+    def _old_preferences_dialog(self):
+        """The Preferences dialog before v0.1.43 (kept for reference; Settings replaces it)."""
         dialog = QDialog(self)
         dialog.setWindowTitle('Preferences')
         dialog.resize(720, 560)

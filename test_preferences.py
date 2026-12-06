@@ -39,7 +39,7 @@ class PreferenceTests(unittest.TestCase):
         self.assertNotIn('mystery', loaded)
 
     def test_save_refuses_invalid_values(self):
-        for bad in ({'backup_keep': 1}, {'theme': 'neon'}, {'font_size': 99}, {'unknown': 1}, {'log_level': 'TRACE'}):
+        for bad in ({'backup_keep': 1}, {'theme': 'plaid'}, {'font_size': 99}, {'unknown': 1}, {'log_level': 'TRACE'}):
             with self.assertRaises(ValueError, msg=bad):
                 pr.save(dict(pr.DEFAULTS, **bad), self.path)
         self.assertFalse(self.path.exists())

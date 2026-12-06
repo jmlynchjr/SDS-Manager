@@ -1,12 +1,12 @@
 # SDS-Manager User Manual
 
-Version 0.1.41 · by J. Lynch, developed with the help of AI (Anthropic's Claude) · [PDF with each release](https://github.com/jmlynchjr/SDS-Manager/releases)
+Version 0.1.45 · by J. Lynch, developed with the help of AI (Anthropic's Claude) · [PDF with each release](https://github.com/jmlynchjr/SDS-Manager/releases)
 
 Use the outline button (☰) at the top right of this file to jump to a chapter.
 
 ## About this manual
 
-This manual describes **SDS-Manager version 0.1.41**, a Linux program for managing a Uniden SDS100 scanner's Favorites Lists, settings and system database from a PC, without Sentinel. It also works with the SDS150.
+This manual describes **SDS-Manager version 0.1.45**, a Linux program for managing a Uniden SDS100 scanner's Favorites Lists, settings and system database from a PC, without Sentinel. It also works with the SDS150.
 
 Chapters 1 to 4 cover installing, the main window and scanner configurations, and are worth reading first. Chapter 10, *Exporting to the scanner*, explains how changes reach the scanner and how they are protected. The rest can be read as you need them.
 
@@ -50,7 +50,8 @@ SDS-Manager works with the files on the SDS100's memory card, the same files Sen
 - rebuild Uniden's **system database** from an archive and update the scanner with it, and put new **firmware** on the card for the scanner to install;
 - **compare** the open configuration with what is on the scanner, or with another configuration or a backup, item by item;
 - **export** everything to the scanner with checks, a backup first, and automatic recovery if a write fails;
-- work with **SDS100 Monitor**: open what you hear in SDS-Manager, see how often each channel was heard, add the talkgroups it heard, set the attenuator where it suggests, put the Monitor's unit names on the scanner, and share quick key names and scan profiles.
+- work with **SDS100 Monitor**: open what you hear in SDS-Manager, see how often each channel was heard, add the talkgroups it heard, set the attenuator where it suggests, put the Monitor's unit names on the scanner, and share quick key names and scan profiles;
+- change its look with the same **themes** as SDS100 Monitor, each framed theme with its frame round the main window, and keep every setting in one **Settings** window.
 
 ### What you need
 
@@ -79,7 +80,7 @@ SDS-Manager never edits the scanner directly. It keeps **scanner configurations*
 1. Download `sds-manager_<version>_all.deb` from the project's releases page, **github.com/jmlynchjr/SDS-Manager/releases**.
 2. In a terminal, in the folder you downloaded it to:
 
-   `sudo apt install ./sds-manager_0.1.41_all.deb`
+   `sudo apt install ./sds-manager_0.1.45_all.deb`
 
 apt installs PyQt6 and the other packages it needs. **SDS-Manager** appears in the application menu, and `sds-manager` starts it from a terminal. The program is installed in `/opt/sds-manager`. Your configurations, databases, backups and settings live in your home folder, not in the program folder, so installing a new version or removing the program never touches them.
 
@@ -127,7 +128,7 @@ The bottom right shows whether the scanner's card is connected.
 | **Favorites** | Everything about Favorites Lists, including Keys & Tags |
 | **Database** | Open and search the local master database, rebuild it, and update the scanner's database |
 | **Scanner Settings** | The scanner's settings, and Update Scanner Firmware |
-| **Tools** | Settings, Find Everywhere, Name Unnamed Talkgroups, Check Heard Talkgroups with RadioReference, Search Frequency in RadioReference, RadioReference Account, Compare Local HPDB, Uniden Source Status, Theme |
+| **Tools** | Settings (every setting, including the theme and the columns; chapter 13), Find Everywhere, Name Unnamed Talkgroups, Check Heard Talkgroups with RadioReference, Search Frequency in RadioReference, RadioReference Account, Compare Local HPDB, Uniden Source Status |
 | **Help** | User Guide, Recovery and Troubleshooting, What's New, Check for Updates, backups and log folders, licence and About |
 
 Rarely used and read-only inspection tools are in **Advanced** submenus. A full list is in the appendix.
@@ -176,7 +177,7 @@ Everything you edit belongs to the open scanner configuration. You can keep seve
 
 - **Each Favorites List:** same, different, only in the configuration or only on the scanner, with counts of systems, departments, channels and talkgroups on each side.
 - **Inside a list that differs:** the systems, sites, departments, channels, talkgroups and site frequencies found on only one side, and the ones changed, field by field (scanner value → configuration value). Avoids made on the scanner are marked as such when SDS-Manager knows the avoids from the last time the two matched.
-- **Everything else:** Favorites List settings, list order, the scanner's settings (`profile.cfg`), `discovery.cfg` and the master database dates.
+- **Everything else:** Favorites List settings, list order, the scanner's settings (`profile.cfg`), its Discovery sessions (`discvery.cfg`) and the master database dates.
 
 **Expand All** and **Collapse All** open or close the whole tree. **Copy Report** copies the comparison as text, **Save Report…** writes it to the data folder's `reports/`, and **Export to Scanner…** goes straight on to the export (chapter 10).
 
@@ -204,7 +205,7 @@ Database Contents comes from the **RadioReference** database, live, through your
 
 ### Your account
 
-**Tools → RadioReference Account…** signs SDS-Manager in with your own RadioReference account, which needs an active **Premium** subscription.
+**Tools → RadioReference Account…** (also the **RadioReference account** page of **Tools → Settings…**) signs SDS-Manager in with your own RadioReference account, which needs an active **Premium** subscription.
 
 1. Enter your username and password.
 2. Press **Save and Test Sign-in**. It shows your username and when your Premium subscription ends.
@@ -426,11 +427,37 @@ All under **Scanner Settings**. Each window shows only the settings it covers; *
 | **Global Settings…** | Global scanner options |
 | **Search Settings…** | Common search, Close Call, Limit Search, Tone-Out, band defaults, Waterfall bands and colours, broadcast screens |
 | **Weather Settings…** | Weather options and SAME groups |
+| **Discovery Sessions…** | The scanner's Trunk Discovery sessions (below) |
 | **Display Settings…** | Display options and backlight |
 | **Display Layouts and Colours…** | The items on each screen row, and screen colours |
 | **Hardware Settings…** | Battery, owner information, clock, recording, standby |
 
 **Inspect Scanner Settings (Read-only)…** shows every setting without changing anything.
+
+### Discovery sessions
+
+The scanner's **Discovery** mode looks for active talkgroups on a trunked site (Trunk Discovery) or active frequencies in a range (Conventional Discovery), and logs and records what it finds. SDS100 Monitor starts sessions and follows their hits; **Scanner Settings → Discovery Sessions…** creates and changes them, which otherwise can only be done on the scanner (MENU → Discovery).
+
+Each Trunk Discovery session is one row:
+
+| Column | What it sets |
+|---|---|
+| **Name** | The session's name, up to 16 characters. Two sessions can't share a name: the scanner and SDS100 Monitor start sessions by name. |
+| **Favorites List**, **System**, **Site** | Where to look, chosen from the configuration's Favorites Lists (trunked systems only). **System type** follows the system. |
+| **Delay**, **Logging**, **Compare to DB**, **Auto store** | The same settings as in the session's menu on the scanner. Delay is −10 to 30 seconds; Logging is **All** or **New**. |
+| **Record (s)** | Record duration, 1–240 seconds. |
+| **Time-out (s)** | Time-out timer, 0–240 seconds (0 shows as **Off**). |
+
+- **NEW SESSION** adds a session on the first trunked system, with the settings of the first existing session (or the scanner's defaults). **DUPLICATE** copies the session you're working on, and **DELETE** removes it.
+- The line under the table says what has to be fixed before saving. **Save** lists the changes for review, then saves them to the configuration; **Export to Scanner…** sends them (chapter 10).
+- Lists, systems and sites come from the **saved** configuration: after adding a system, save the configuration first.
+- A session whose list, system or site is no longer in the configuration is marked *(not in the lists)*. It is kept as it is unless you change it.
+- **Conventional Discovery** sessions are listed and kept exactly as they are; they can't be edited here yet.
+
+Configurations imported before version 0.1.42 don't have the Discovery sessions file, because SDS-Manager looked for it under the wrong name. The first time you open **Discovery Sessions…** for one, it offers to copy the file from the connected scanner, or to choose it.
+
+> [!NOTE]
+> The ranges for Record and Time-out come from the program, not from Uniden's documentation, and haven't been checked against every value the scanner's menu offers. If the scanner's menu shows a value that isn't offered here, please report it.
 
 ### Firmware
 
@@ -564,24 +591,77 @@ Results show the type, value and the system › department they belong to. **Cop
 
 ### Settings
 
-**Tools → Settings…** (Ctrl+,):
+**Tools → Settings…** (Ctrl+,) holds every setting of SDS-Manager in one window, with a list of pages on the left:
 
-- **Scanner connection:** where removable media appear, automatic detection, and offering the detected card in folder prompts.
-- **Backups:** how many to keep when you clean up, and a size warning.
-- **Confirmations:** low-risk prompts only. Writes to the scanner are always confirmed.
-- **Database:** an optional startup check for a newer Uniden database (it contacts Uniden in the background and only reports; it never downloads), and how many rebuilt database versions to keep.
-- **Appearance:** theme, accent colour, text size and an exact font size.
-- **Log detail.**
+| Page | What it sets |
+|---|---|
+| **Scanner connection** | Where removable media appear, detecting the scanner when it is connected, and offering the detected card in folder prompts. |
+| **Appearance** | The theme, accent, text size, scanlines and the program's font, or following SDS100 Monitor's theme (below). |
+| › **Columns** | The columns shown in Database Contents and the Favorites Lists. |
+| **Backups** | How many to keep when you clean up, a size warning, and **CLEAN UP OLD BACKUPS…**. |
+| **Database** | How many rebuilt database versions to keep, and **CLEAN UP OLD DATABASE VERSIONS…**. |
+| **Confirmations** | Low-risk prompts only. Writes to the scanner are always confirmed. |
+| **RadioReference account** | Your RadioReference sign-in (chapter 5), the same as **Tools → RadioReference Account…**. |
+| **Updates** | Checking for updates when SDS-Manager starts, the GitHub repository, and **CHECK NOW…** (chapter 2). |
+| **Diagnostics** | How much goes in the log (from the next start), and **OPEN LOG FOLDER**. |
 
-**Tools → Preferences** chooses the columns shown in Database Contents and the Favorites Lists.
+- **Save** keeps every page and closes the window. **Apply** keeps them and leaves it open. **Cancel** (or Esc) closes it without keeping anything. **Defaults for This Page** puts the page on show back to its defaults; press Apply or Save to keep them. The RadioReference page keeps your account with its own **Save and Test Sign-in** button.
+- The window sizes to fit and each page scrolls when it is small. It stays open while you work, and opening it again brings it forward.
+- Settings never change the safety checks: every write to the scanner is still validated, backed up first, confirmed by you and reversible.
+- The scanner's own settings (global, search, display and the rest) belong to a scanner configuration, so they stay in the **Scanner Settings** menu (chapter 8).
+
+Version 0.1.43 moved the theme (once **Tools → Theme**) and the columns (once **Tools → Preferences**) into this window. Nothing you had set was lost.
 
 ### Themes
 
-**Tools → Theme** offers the same themes as SDS100 Monitor, applied at once:
+**Settings → Appearance** offers the same themes as SDS100 Monitor, with the same colours: the Monitor's own theme engine is built in. Changes apply to every window when you press **Apply** or **Save**.
 
-- **Mode:** System (follow KDE), Dark, Light, or Night (red), dim red only to keep your night vision.
-- **Accent:** Blue, Red, Green, Amber, Purple or Teal.
-- **Text size:** Small, Normal, Large or Extra large.
+| Mode | Description |
+|---|---|
+| **Dark** | Dark backgrounds with light text (the original look). |
+| **Light** | Light backgrounds with dark text. Status colours are darker shades, so they stay readable. |
+| **System (follow KDE)** | Light or Dark to match your KDE colour scheme, switching within a few seconds when KDE does. |
+| **Night (red)** | Everything in dim shades of red, to keep your night vision. |
+| **Starship console** | A starship console: black panels, warm peach text, orange tabs, and rounded pastel buttons with black text. |
+| **CRT (green)**, **CRT (amber)** | An old terminal in one phosphor colour, with square outlined buttons and faint scanlines. |
+| **LCD** | An unlit grey-green LCD with dark text; buttons and tabs are dark keys with light text. |
+| **Neon** | 80s neon: deep purple panels, near-white text, hot pink tabs and neon borders. |
+| **Punk** | A blue-green sci-fi HUD: near-black teal panels, pale green text, bright green tabs. |
+| **Radar** | A radar console: dark olive-green panels, pale green text, bright green tabs. |
+| **Field radio (olive)**, **Field radio (coyote)** | A military field radio: olive drab or coyote brown panels, khaki or sand text, amber tabs. |
+| **Nixie** | Warm black panels and glowing orange text. |
+| **Vintage receiver** | A 1960s receiver: cream panels, dark brown text, brass tabs. |
+| **Glass cockpit** | Aircraft displays: black panels, white text, cyan for what's selected, magenta lines. |
+
+#### The frames
+
+Each mode after Night puts a frame of its own round the main window, the same frame as in SDS100 Monitor: the title **SDS-MANAGER**, the link, a readout (the time, UTC, and the year and day of the year) and four shortcuts:
+
+| Shortcut | What it does |
+|---|---|
+| **LINK** | **ONLINE** when the scanner's card is connected, **OFFLINE** when it isn't. Clicking it says so in the status bar. |
+| **LISTS** | **Favorites → Edit Favorites List…** |
+| **KEYS** | **Favorites → Keys & Tags…** |
+| **EXPORT** | **File → Export to Scanner…** |
+| **SETTINGS** | **Tools → Settings…** |
+
+- The frame has margins of its own, so nothing in the window is covered or squeezed. In a small window the last shortcuts are left out rather than shrunk.
+- The Favorites List editor, Keys & Tags and the other windows take the theme's colours only.
+- Each frame uses its own font, the first one installed from its list (the same lists as in SDS100 Monitor: Antonio for Starship console, VT323 for CRT, Orbitron for Neon and so on). **SDS Segment**, the LCD mode's segment font, comes with SDS-Manager. To install another, put its `.ttf` files in `~/.local/share/fonts` and start SDS-Manager again.
+- In the CRT modes faint scanlines are drawn over the main window. Untick **Scanlines in the CRT themes** to turn them off; they never affect clicking or typing.
+
+#### Accent, text size and font
+
+- **Accent:** Blue, Red, Green, Amber, Purple or Teal, for tabs, menu highlights, selections and accent buttons. Not used in Night or the framed modes, which have colours of their own.
+- **Text size:** Small, Normal, Large or Extra large, relative to your desktop's font. **Exact font size** overrides it.
+- **Font:** the whole program's font. **System default** uses the desktop's. The framed modes keep their own font on the frame, menus, tabs and headings.
+
+#### Using SDS100 Monitor's theme
+
+Tick **Use SDS100 Monitor's theme** and the mode, accent, text size and scanlines follow what SDS100 Monitor uses, also when you change them in the Monitor (SDS-Manager looks every few seconds). Those four settings are greyed out here meanwhile. **COPY FROM SDS100 MONITOR** copies them once instead, so you can change them afterwards.
+
+> [!TIP]
+> With both programs open side by side, following the Monitor's theme keeps them looking alike with no extra steps: change the theme in SDS100 Monitor, and SDS-Manager changes with it.
 
 ## 14. Backups, storage and recovery
 
@@ -630,6 +710,8 @@ Each backup holds `BCDx36HP/` (the scanner's files as they were), `manifest.json
 
 **Last resort.** Copy the `BCDx36HP` folder from any backup over the card's `BCDx36HP` folder, or restore with Sentinel's own backup.
 
+**SDS-Manager doesn't open.** It may still be running with its window closed. Starting it again brings that window back (from version 0.1.45); if nothing appears, end the running copy with `pkill -f database_favorites_manager` in a terminal and start SDS-Manager again. Started from a terminal (`sds-manager`), it says when it handed over to a copy already running.
+
 **Help → Copy Diagnostic Information** copies the version and system details (no scanner data) for a problem report.
 
 ## 15. Limits and reporting problems
@@ -639,7 +721,7 @@ Each backup holds `BCDx36HP/` (the scanner's files as they were), `manifest.json
 - It **will** replace the master database, add and remove Favorites Lists, edit existing lists, and change the checked scanner settings.
 - It **will** place checked firmware files for the scanner to install. It never flashes firmware itself.
 - It **won't** write anything it can't check.
-- **Not yet supported** (waiting for real samples): new lists for Motorola, EDACS and LTR systems; IFX frequencies; editing avoid-frequency lists; adding a rectangle department to an existing list.
+- **Not yet supported** (waiting for real samples): new lists for Motorola, EDACS and LTR systems; IFX frequencies; editing avoid-frequency lists; adding a rectangle department to an existing list; editing Conventional Discovery sessions.
 
 ### Reporting problems
 
@@ -660,6 +742,6 @@ If you use a system type that isn't supported yet, build the same list in Sentin
 | **Favorites → Advanced** | Favorites List Relationships (Read-only)…, Inspect Native .hpd (Read-only)… |
 | **Database** | Open Database…, Build Search Index, Search All States, Import Local HPDB…, Database Information, Update Database (Rebuild from Archive)…, Update Scanner's Master Database… |
 | **Database → Advanced** | Validate Master HPDB…, Validate Master HPDB .gz…, Export One State File…, Rebuild Full Database to a Folder… |
-| **Scanner Settings** | Inspect Scanner Settings (Read-only)…, GPS and Location…, Service Types…, Global…, Search…, Weather…, Display…, Display Layouts and Colours…, Hardware…, Update Scanner Firmware… |
-| **Tools** | Settings… (Ctrl+,), Find Everywhere… (Ctrl+F), Name Unnamed Talkgroups…, Check Heard Talkgroups with RadioReference…, Search Frequency in RadioReference…, RadioReference Account…, Compare Local HPDB…, Uniden Source Status, Theme, Preferences, Advanced → Diagnostic Export Preview (Read-only)… |
+| **Scanner Settings** | Inspect Scanner Settings (Read-only)…, GPS and Location…, Service Types…, Global…, Search…, Weather…, Discovery Sessions…, Display…, Display Layouts and Colours…, Hardware…, Update Scanner Firmware… |
+| **Tools** | Settings… (Ctrl+,), Find Everywhere… (Ctrl+F), Name Unnamed Talkgroups…, Check Heard Talkgroups with RadioReference…, Search Frequency in RadioReference…, RadioReference Account…, Compare Local HPDB…, Uniden Source Status, Advanced → Diagnostic Export Preview (Read-only)… |
 | **Help** | User Guide (F1), Recovery and Troubleshooting, What's New (Change Log), Check for Updates…, Open Scanner Backups Folder, Copy Diagnostic Information, Open Log Folder, License, About… |

@@ -75,6 +75,7 @@ All under **Scanner Settings**; each dialog shows only the settings it covers.
 | Global Settings | Global scanner options |
 | Search Settings | Common search, Close Call, Limit Search, Tone-Out, band defaults, Waterfall (bands and colours), broadcast screens |
 | Weather Settings | Weather options and SAME groups |
+| Discovery Sessions | Trunk Discovery sessions (name, list, system, site, delay, logging, compare to database, record duration, time-out, auto store); Conventional sessions are kept as they are |
 | Display Settings | Display options, backlight |
 | Display Layouts and Colours | The items shown on each screen row, and screen colours |
 | Hardware Settings | Battery, owner information, clock, recording, standby |
@@ -176,15 +177,17 @@ Dropdowns and text boxes can be changed; reserved or unsupported fields are read
 **Tools → Find Everywhere…** (Ctrl+F) searches the active master database and the Favorites Lists of the open configuration at once. Enter a name (system, department, site, channel, talkgroup or list name), a frequency in MHz (`154.9` finds everything from 154.900 to 154.999; `460.025` finds exactly that frequency) or a talkgroup ID. Results show the type, value and the system › department they belong to; **Copy Results** copies the table. Searching never changes anything. Only the first 500 matches are shown, so narrow a very broad search.
 
 ### Menus
-**File**: new, import, open, save and export configurations (with Manage Configurations, Backup and Restore and Storage submenus). **Edit**: Undo, Redo, Undo All Changes. **Favorites**: everything about Favorites Lists. **Database**, **Scanner Settings**, **Tools** and **Help** as before. Rarely used or read-only inspection tools are in **Advanced** submenus.
+**File**: new, import, open, save and export configurations (with Manage Configurations, Backup and Restore and Storage submenus). **Edit**: Undo, Redo, Undo All Changes. **Favorites**: everything about Favorites Lists. **Database**, **Scanner Settings**, **Tools** and **Help** as before (from 0.1.43 the theme and the columns are in Tools → Settings…). Rarely used or read-only inspection tools are in **Advanced** submenus.
 
 ### The Scanner panel and Settings
 - **Scanner panel** (right side; show or hide it from the Tools menu): when the SDS100 card is mounted it shows the model, firmware, database date (and whether a newer database is available locally), free space and number of lists, your backups, and the open configuration. Buttons start the common jobs: update the database, export, back up, clean up backups. The bottom-right of the window shows the same connection state. Detection only reads the card's identity files.
-- **Tools → Settings…** (Ctrl+,): scanner connection (where removable media appear, automatic detection, offering the detected card in folder prompts), backups (how many to keep when you clean up, size warning), confirmations (low-risk prompts only; **writes to the scanner are always confirmed**), database (optional startup check for a newer Uniden database, versions to keep), appearance (theme, accent colour, text size, exact font size) and log detail.
-- **Tools → Theme:** the same themes as SDS100 Monitor, applied immediately.
-  - **Mode:** *System (follow KDE)* uses KDE's light or dark colour scheme and changes within a few seconds when KDE does; *Dark*; *Light*; *Night (red)*, dim red only, to keep your night vision.
-  - **Accent:** Blue, Red, Green, Amber, Purple or Teal, used for tabs, menu highlights, selections and accent buttons. Greyed out in Night.
-  - **Text size:** Small, Normal, Large or Extra large, relative to your desktop's font. An exact font size set in Settings overrides it; choosing a Text size here clears that.
+- **Tools → Settings…** (Ctrl+,): every setting in one window, with its pages listed on the left: **Scanner connection** (where removable media appear, automatic detection, offering the detected card in folder prompts), **Appearance** (below) and **Columns** (the columns of Database Contents and the Favorites Lists), **Backups** (how many to keep when you clean up, size warning), **Database** (optional startup check for a newer Uniden database in the personal build, versions to keep), **Confirmations** (low-risk prompts only; **writes to the scanner are always confirmed**), **RadioReference account**, **Updates** and **Diagnostics** (log detail). **Save** keeps every page, **Apply** keeps them and leaves the window open, **Cancel** keeps nothing.
+- **Appearance:** the same themes as SDS100 Monitor, applied to every window when you press Apply or Save.
+  - **Mode:** *System (follow KDE)* uses KDE's light or dark colour scheme and changes within a few seconds when KDE does; *Dark*; *Light*; *Night (red)*, dim red only, to keep your night vision; and the framed modes *Starship console*, *CRT (green)*, *CRT (amber)*, *LCD*, *Neon*, *Punk*, *Radar*, *Field radio (olive)*, *Field radio (coyote)*, *Nixie*, *Vintage receiver* and *Glass cockpit*. A framed mode puts its frame round the main window, with the scanner card's link (ONLINE / OFFLINE), the time and the shortcuts **LISTS** (Edit Favorites List), **KEYS** (Keys & Tags), **EXPORT** (Export to Scanner) and **SETTINGS**.
+  - **Accent:** Blue, Red, Green, Amber, Purple or Teal, used for tabs, menu highlights, selections and accent buttons. Not used in Night or the framed modes, which have colours of their own.
+  - **Text size:** Small, Normal, Large or Extra large, relative to your desktop's font. An exact font size overrides it.
+  - **Scanlines in the CRT themes**, and **Font** (the program's font; System default uses the desktop's).
+  - **Use SDS100 Monitor's theme:** mode, accent, text size and scanlines follow SDS100 Monitor, also when they change there. **COPY FROM SDS100 MONITOR** copies them once.
 - **Clean up old backups** and **Clean up old database versions** are always manual and show exactly what will be deleted first. The newest backups, the current database and the version on your scanner are never offered for deletion.
 
 ### Installing and updates

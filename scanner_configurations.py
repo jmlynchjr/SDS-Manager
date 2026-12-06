@@ -12,7 +12,8 @@ import tempfile
 from datetime import datetime, timezone
 
 CONFIG_DIRS = ('favorites_lists', 'HPDB')
-CONFIG_FILES = ('profile.cfg', 'app_data.cfg', 'scanner.inf', 'discovery.cfg', 'f_list.cfg')
+CONFIG_FILES = ('profile.cfg', 'app_data.cfg', 'scanner.inf', 'discvery.cfg', 'f_list.cfg')
+# discvery.cfg is the scanner's own spelling (v0.1.42; before, 'discovery.cfg' matched nothing).
 # Only supported configuration material; never touch firmware, GPS, audio, logs.
 
 def scanner_root(path):

@@ -85,7 +85,7 @@ class MonitorLinkMixin:
     def open_monitor_request(self, request):
         """Open the Favorites List editor on the channel or talkgroup the Monitor asked about, or (v0.1.18)
         add one the Monitor heard to a Favorites List."""
-        if self.isMinimized():
+        if self.isMinimized() or not self.isVisible():     # v0.1.45: also a window closed while still running
             self.showNormal()
         self.raise_()
         self.activateWindow()

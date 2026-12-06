@@ -17,6 +17,7 @@ from scanner_configurations import list_configurations, verify_configuration
 from scanner_export_preview import _files, _without_master_database
 from scanner_favorites_expanded import assess_expanded_hpd_replacement
 from scanner_profile_export import assess_profile_replacement
+from discovery_sessions import assess_discovery_replacement, FILE_NAME as DISCOVERY_FILE
 from scanner_identity import collect_identity_evidence
 from scanner_preflight import inspect_scanner
 from scanner_list_sync import (is_list_file, INDEX_FILE, assess_new_hpd, assess_flist_replacement,
@@ -121,7 +122,7 @@ def prepare_first_write(configuration, location):
     for relative in ordered:  # 2. edits to existing files, then the list index
         is_hpd = (relative.startswith('favorites_lists/') and relative.count('/') == 1
                   and relative.lower().endswith('.hpd'))
-        if not is_hpd and relative not in ('profile.cfg', INDEX_FILE):
+        if not is_hpd and relative not in ('profile.cfg', INDEX_FILE, DISCOVERY_FILE):
             raise ValueError('Unsupported scanner settings file: ' + relative)
         common_checks(relative)
         original, proposed = targets[relative].read_bytes(), sources[relative].read_bytes()
@@ -140,11 +141,14 @@ def prepare_first_write(configuration, location):
                     detail = whole_detail
         elif relative == INDEX_FILE:
             valid, detail, counts = assess_flist_replacement(original, proposed, added, deleted)
+        elif relative == DISCOVERY_FILE:                    # v0.1.42: Discovery sessions
+            valid, detail, counts = assess_discovery_replacement(original, proposed)
         else:
             valid, detail, counts = assess_profile_replacement(original, proposed)
         if not valid:
             label = {True: 'Unsupported Favorites HPD change'}.get(is_hpd) or (
                 'Unsupported Favorites List index (f_list.cfg) change' if relative == INDEX_FILE
+                else 'Unsupported Discovery session change' if relative == DISCOVERY_FILE
                 else 'Only existing native Favorites HPD or supported profile.cfg edits allowed')
             raise ValueError(label + ' in ' + relative + ': ' + detail)
         total_bytes += len(proposed)
@@ -183,6 +187,9 @@ def first_write_eligibility(configuration, location):
             descriptions.append(f'{item["relative"]}: Favorites List REMOVED (deleted in this program)')
         elif item['changes'].get('whole_list'):
             descriptions.append(f'{item["relative"]}: changed list, checked as a complete Favorites List')
+        elif item['relative'] == DISCOVERY_FILE:
+            descriptions.append(f'{item["relative"]}: Discovery sessions, {item["changes"]["field_edits"]} changed, '
+                                f'{item["changes"]["added"]} added, {item["changes"]["deleted"]} removed')
         else:
             descriptions.append(f'{item["relative"]}: {item["changes"]["field_edits"]} field edits, '
                                 f'{item["changes"]["added"]} additions, {item["changes"]["deleted"]} deletions')

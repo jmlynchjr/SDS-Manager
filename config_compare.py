@@ -14,7 +14,7 @@ work at, not file by file:
   leaves the record ID columns empty;
 - Favorites List settings in f_list.cfg (name, quick key, number tag, startup keys, …) and the list order;
 - scanner settings in profile.cfg (global, search, weather, display, hardware, …);
-- discovery.cfg, and the date of each master database (HPDB/), for information.
+- discvery.cfg (Discovery sessions), and the date of each master database (HPDB/), for information.
 
 Avoid differences are marked "changed on the scanner" when SDS-Manager knows the avoids at the time the
 two last matched (export-state.json). Nothing is written, on the scanner or in the configuration.
@@ -46,7 +46,7 @@ LABELS = {
 }
 IGNORED = (1, 2)            # MyId and ParentId of named records: the scanner leaves them empty
 AVOIDS = {'Off': 'Off', 'Temporary': 'Temporary Avoid', 'On': 'Permanent Avoid'}
-OTHER_FILES = ('discovery.cfg',)
+OTHER_FILES = ('discvery.cfg',)
 # The words for the two sides. Internally the first side is always "configuration" (what you would have) and
 # the second "scanner" (what you compare it with); v0.1.38 compares two saved configurations or backups too.
 SCANNER_SIDES = {

@@ -1,8 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 J. Lynch. See LICENSE.
 """Native Site field offsets from the Uniden SDS series specification."""
+import importlib
 import unittest
-from favorites_settings_window import FavoritesSettingsDialog
+
+import qt_stub
+
+with qt_stub.installed(forget=('favorites_settings_window',)):     # v0.1.44: runs with or without PyQt6
+    FavoritesSettingsDialog = importlib.import_module('favorites_settings_window').FavoritesSettingsDialog
 
 class TestSiteSettings(unittest.TestCase):
     def test_editor_exists(self):

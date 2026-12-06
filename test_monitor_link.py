@@ -193,6 +193,7 @@ class UiTests(unittest.TestCase):
         h.workspace.drafts = drafts()
         h.statusBar = MagicMock()
         h.isMinimized = lambda: False
+        h.isVisible = lambda: True               # v0.1.45
         for name in ('raise_', 'activateWindow', 'showNormal', 'show_scanner_configurations'):
             setattr(h, name, MagicMock())
         return h
@@ -378,14 +379,14 @@ class SecondStartTests(unittest.TestCase):
     def test_a_second_start_only_brings_the_window_forward(self):     # v0.1.30
         import monitor_link
         self.assertEqual(monitor_link.clean_request({"action": "show"}), {"action": "show"})
-        source = open("database_favorites_manager.py", encoding="utf-8").read()
+        source = (Path(__file__).parent / 'database_favorites_manager.py').read_text(encoding='utf-8')
         self.assertIn('QApplication.setDesktopFileName(APP_ID)', source)
         self.assertIn('send_to_running(request if request is not None else {"action": "show"})', source)
 
 
 class ExitTests(unittest.TestCase):
     def test_leaves_directly_after_saving_settings(self):          # v0.1.31
-        source = open("database_favorites_manager.py", encoding="utf-8").read()
+        source = (Path(__file__).parent / 'database_favorites_manager.py').read_text(encoding='utf-8')
         main = source[source.index('if __name__ == "__main__":'):]
         self.assertIn("leave(code)", main)
         self.assertNotIn("sys.exit(app.exec())", main)

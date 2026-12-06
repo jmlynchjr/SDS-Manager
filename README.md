@@ -25,6 +25,10 @@ The program's RadioReference app key is not in this source. The .deb packages on
 
 [SDS100 Monitor](https://github.com/jmlynchjr/SDS-MONITOR) controls the scanner live. With both installed, the Monitor can open what you hear in SDS-Manager (Edit in Manager, Add to Favorites List in Manager), shows SDS-Manager's quick key names, number tags and scan profiles, and warns when the scanner is out of date; SDS-Manager shows how often the Monitor heard each channel and can put the Monitor's unit names on the scanner.
 
+## Settings and looks
+
+**Tools → Settings…** (Ctrl+,) holds every setting in one window with a list of pages. The Appearance page has every SDS100 Monitor theme (Dark, Light, System, Night, Starship console, CRT green and amber, LCD, Neon, Punk, Radar, Field radio, Nixie, Vintage receiver and Glass cockpit), with each framed theme's frame round the main window, or it can simply follow the theme SDS100 Monitor uses.
+
 ## What is in the folder
 
 | Path | Contents |
@@ -40,4 +44,4 @@ The program's RadioReference app key is not in this source. The .deb packages on
 
 ## Tests
 
-`python3 -m unittest discover -s .` — about 670 tests. One module (`test_site_settings_regression`) needs PyQt6 and errors where it is not installed; everything else is pure Python.
+`python3 -m unittest discover -s .` — about 750 tests. They run with or without PyQt6 installed, from any folder (`python3 -m unittest discover -s /opt/sds-manager` for the installed program).

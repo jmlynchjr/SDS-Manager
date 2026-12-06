@@ -3,7 +3,7 @@
 # Copyright (c) 2026 J. Lynch. See LICENSE.
 """SDS-Manager (formerly SDS100 Database & Favorites Manager)."""
 import sys
-from PyQt6.QtWidgets import QApplication, QMainWindow, QFileDialog, QMessageBox, QInputDialog, QProgressDialog, QPushButton, QLabel, QDialog, QVBoxLayout, QProgressBar, QToolTip
+from PyQt6.QtWidgets import QApplication, QMainWindow, QMenu, QFileDialog, QMessageBox, QInputDialog, QProgressDialog, QPushButton, QLabel, QDialog, QVBoxLayout, QProgressBar, QToolTip
 from PyQt6.QtCore import QObject, QSettings, QThread, QTimer, pyqtSignal, Qt, QUrl
 from PyQt6.QtGui import QIcon, QAction, QDesktopServices, QTextCursor
 from pathlib import Path
@@ -1231,6 +1231,58 @@ class ManagerWindow(ManageMixin, CompareMixin, ExtrasMixin, MonitorLinkMixin, Up
         except (OSError, ValueError, KeyError) as exc:
             QMessageBox.warning(self, 'Deletion blocked', str(exc))
 
+    def edit_discovery_sessions(self):
+        """Scanner Settings → Discovery Sessions… (v0.1.42): the Trunk Discovery sessions in discvery.cfg."""
+        import discovery_sessions as ds
+        from scanner_configurations import list_configurations, verify_configuration
+        title = 'Discovery Sessions'
+        active = getattr(self, 'active_scanner_configuration', None)
+        matches = [(folder, manifest) for folder, manifest in list_configurations()
+                   if active and folder.resolve() == Path(active).resolve()]
+        if not matches:
+            QMessageBox.information(self, title, 'Open a local scanner configuration first.')
+            return
+        folder, manifest = matches[0]
+        try:
+            verify_configuration(folder, manifest)
+            target = folder / ds.KEY
+            if ds.KEY not in manifest['files'] or not target.is_file():
+                raw = self._discovery_file_from_scanner(title)
+                if raw is None:
+                    return
+                ds.DiscoveryFile(raw)
+                ds.save_to_configuration(folder, raw)
+                manifest = json.loads((folder / 'configuration.json').read_text(encoding='utf-8'))
+            raw = target.read_bytes()
+            from discovery_dialog import DiscoverySessionsDialog
+            dialog = DiscoverySessionsDialog(self, folder, manifest['name'], raw)
+            dialog.exec()
+            if dialog.saved:
+                self.statusBar().showMessage('Discovery sessions saved in this configuration; Export to Scanner '
+                                             'sends them.', 15000)
+        except (OSError, ValueError, UnicodeError, KeyError) as exc:
+            QMessageBox.warning(self, title, str(exc))
+
+    def _discovery_file_from_scanner(self, title):
+        """The scanner's discvery.cfg for a configuration imported without it (before v0.1.42), or None."""
+        import discovery_sessions as ds
+        from scanner_detect import find_scanners
+        found = [Path(hit['mountpoint']) / 'BCDx36HP' / ds.FILE_NAME for hit in find_scanners()]
+        found = [path for path in found if path.is_file() and not path.is_symlink()]
+        text = ('This configuration doesn\'t have the scanner\'s Discovery sessions (discvery.cfg): '
+                'configurations imported before version 0.1.42 left it out.\n\n')
+        if found:
+            if QMessageBox.question(self, title, text + f'Copy it from the scanner at {found[0].parent.parent}?') \
+                    != QMessageBox.StandardButton.Yes:
+                return None
+            return found[0].read_bytes()
+        QMessageBox.information(self, title, text + 'Connect the scanner (USB, Mass Storage), or choose the file '
+                                'BCDx36HP/discvery.cfg from its card or a copy of it.')
+        path, _ = QFileDialog.getOpenFileName(self, 'Choose discvery.cfg', str(Path.home()), 'discvery.cfg (*.cfg)')
+        if not path:
+            return None
+        return Path(path).read_bytes()
+
     def inspect_scanner_settings(self):
         """Read-only inspection of imported configuration metadata; never interpret unknown fields."""
         from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QTabWidget, QTextEdit,
@@ -1263,7 +1315,7 @@ class ManagerWindow(ManageMixin, CompareMixin, ExtrasMixin, MonitorLinkMixin, Up
             layout.addWidget(QLabel('Imported scanner configuration files — inspection only. '
                                     'Unknown fields are preserved unchanged.'))
             tabs = QTabWidget(dlg)
-            names = ('profile.cfg', 'app_data.cfg', 'scanner.inf', 'discovery.cfg')
+            names = ('profile.cfg', 'app_data.cfg', 'scanner.inf', 'discvery.cfg')
             for name in names:
                 file = folder / 'BCDx36HP' / name
                 editor = QTextEdit(dlg)
@@ -2238,6 +2290,7 @@ class ManagerWindow(ManageMixin, CompareMixin, ExtrasMixin, MonitorLinkMixin, Up
         menus['Scanner Settings'].addAction('Global Settings…', self.edit_global_settings)
         menus['Scanner Settings'].addAction('Search Settings…', self.edit_search_settings)
         menus['Scanner Settings'].addAction('Weather Settings…', self.edit_weather_settings)
+        menus['Scanner Settings'].addAction('Discovery Sessions…', self.edit_discovery_sessions)
         menus['Scanner Settings'].addAction('Display Settings…', self.edit_display_settings)
         menus['Scanner Settings'].addAction('Display Layouts and Colours…', self.edit_display_layouts)
         menus['Scanner Settings'].addAction('Hardware Settings…', self.edit_hardware_settings)
@@ -2296,10 +2349,9 @@ class ManagerWindow(ManageMixin, CompareMixin, ExtrasMixin, MonitorLinkMixin, Up
         for label in self.workspace.findChildren(QLabel):
             if label.text() in ('DATABASE:', 'FAVORITES:', 'FAVORITES', 'BROWSE', 'MASTER HPDB'):
                 label.hide()
-        self.build_theme_menu(menus['Tools'].addMenu('Theme'))
-        preferences = menus['Tools'].addMenu('Preferences')
-        preferences.addAction('Database Contents columns…', lambda: self.workspace.configure_columns(self.workspace.detail_table, 'database'))
-        preferences.addAction('Favorites List columns…', lambda: self.workspace.configure_columns(self.workspace.draft_tree, 'favorites'))
+        # v0.1.43: the theme and the columns are in Tools → Settings… (Appearance, Columns). The theme menu is still
+        # made, off screen, for its checks (KDE's light/dark, SDS100 Monitor's theme).
+        self.build_theme_menu(QMenu(self))
         menus['Database'].addSeparator()
         for label, callback in (
             (DB_UPDATE_LABEL, self.integrated_update),
@@ -2887,6 +2939,13 @@ if __name__ == "__main__":
     request = monitor_request_from_args(sys.argv)
     from monitor_link_ui import send_to_running
     if send_to_running(request if request is not None else {"action": "show"}):
+        # v0.1.45: say so, in case its window can't be seen (pkill -f database_favorites_manager ends it)
+        import logging
+        logging.getLogger('start').warning('SDS-Manager is already running: brought its window forward')
+        logging.shutdown()
+        sys.stderr.write('SDS-Manager is already running: its window was brought forward.\n'
+                         'If no window appears, end it with:  pkill -f database_favorites_manager\n')
+        sys.stderr.flush()
         os._exit(0)                         # the Manager already open has it
     app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "assets/sds100-manager.svg")))
     window = ManagerWindow()
